@@ -60,13 +60,20 @@ runs:
       run: exit 1
       shell: bash
 
+    - name: Create Temporary Directory
+      id: temp
+      run: |
+        directory=$(mktemp -d "${RUNNER_TEMP}/comsarif.XXXXXXXXXX")
+        echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      shell: bash
+
     - name: Download ComSARIF
       run: gh release download --repo typisttech/comsarif "${VERSION}" --pattern "${PATTERN}" --output comsarif.tar.gz
       env:
         VERSION: ${{ inputs.version }}
         GH_TOKEN: ${{ github.token }}
       shell: bash
-      working-directory: ${{ runner.temp }}
+      working-directory: ${{ steps.temp.outputs.directory }}
 
     - name: Verify Attestation
       if: ${{ inputs.verify-attestation == 'true' }}
@@ -74,7 +81,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
       shell: bash
-      working-directory: ${{ runner.temp }}
+      working-directory: ${{ steps.temp.outputs.directory }}
 
     - name: Install ComSARIF
       run: |
@@ -84,15 +91,15 @@ runs:
         cp comsarif/comsarif bin/comsarif && \
         echo "$(pwd)/bin" >> "$GITHUB_PATH"
       shell: bash
-      working-directory: ${{ runner.temp }}
+      working-directory: ${{ steps.temp.outputs.directory }}
 
     - name: Convert Composer Audit to SARIF
       id: convert
       run: |
         set -euox pipefail
 
-        out="${RUNNER_TEMP}/comsarif-${RANDOM}.sarif"
-        err="${RUNNER_TEMP}/comsarif-${RANDOM}.err"
+        out="${COMSARIF_TEMP}/comsarif.sarif"
+        err="${COMSARIF_TEMP}/comsarif.err"
 
         comsarif --audit "${INPUT_AUDIT}" --lock "${INPUT_LOCK}" --root "${INPUT_ROOT}" > "${out}" 2> "${err}"
 
@@ -104,6 +111,7 @@ runs:
 
         echo "sarif=$out" >> "$GITHUB_OUTPUT"
       env:
+        COMSARIF_TEMP: ${{ steps.temp.outputs.directory }}
         INPUT_AUDIT: ${{ inputs.audit }}
         INPUT_LOCK: ${{ inputs.lock }}
         INPUT_ROOT: ${{ inputs.root }}
