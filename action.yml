@@ -94,11 +94,13 @@ runs:
         out="${RUNNER_TEMP}/comsarif-${RANDOM}.sarif"
         err="${RUNNER_TEMP}/comsarif-${RANDOM}.err"
 
-        comsarif --audit "${INPUT_AUDIT}" --lock "${INPUT_LOCK}" --root "${INPUT_ROOT}" > "${out}" 2> "${err}"
-
-        if [ $? -ne 0 ]; then
+        if ! comsarif --audit "${INPUT_AUDIT}" --lock "${INPUT_LOCK}" --root "${INPUT_ROOT}" > "${out}" 2> "${err}"; then
+            set +x
             errMsg=$(cat "${err}")
-            echo "::error::Unable to convert Composer Audit to SARIF: ${errMsg}"
+            errMsg=${errMsg//%/%25}
+            errMsg=${errMsg//$'\r'/%0D}
+            errMsg=${errMsg//$'\n'/%0A}
+            printf '::error::Unable to convert Composer Audit to SARIF: %s\n' "$errMsg"
             exit 1
         fi
 
