@@ -45,10 +45,11 @@ jobs:
         id: second-subject
         uses: $/
 
-      - name: Assert both SARIF outputs exist and are distinct
+      - name: Assert both SARIF files exist at distinct paths
         run: |
           test -s "$FIRST_SARIF"
           test -s "$SECOND_SARIF"
+          # Compare file paths, not report contents, to prevent one invocation overwriting the other's output.
           test "$FIRST_SARIF" != "$SECOND_SARIF"
         env:
           FIRST_SARIF: ${{ steps.subject.outputs.sarif }}
