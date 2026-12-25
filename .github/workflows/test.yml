@@ -41,6 +41,19 @@ jobs:
         if: steps.subject.outputs.sarif == ''
         run: exit 1
 
+      - name: Invoke action again
+        id: second-subject
+        uses: $/
+
+      - name: Assert both SARIF outputs exist and are distinct
+        run: |
+          test -s "$FIRST_SARIF"
+          test -s "$SECOND_SARIF"
+          test "$FIRST_SARIF" != "$SECOND_SARIF"
+        env:
+          FIRST_SARIF: ${{ steps.subject.outputs.sarif }}
+          SECOND_SARIF: ${{ steps.second-subject.outputs.sarif }}
+
   customization:
     permissions:
       contents: read
