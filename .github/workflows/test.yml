@@ -67,11 +67,57 @@ jobs:
         if: steps.subject.outputs.sarif == ''
         run: exit 1
 
+  invalid-audit:
+    permissions:
+      contents: read
+    runs-on: ubuntu-slim
+    steps:
+      - name: Create invalid audit.json
+        run: echo 'invalid' > audit.json
+
+      - name: Create fake composer.lock
+        run: echo '{"packages":[{"name":"psr/log"}],"packages-dev":[]}' > composer.lock
+
+      - id: subject
+        uses: $/
+        continue-on-error: true
+
+      - name: Assert conversion failed without SARIF output
+        if: steps.subject.outcome != 'failure' || steps.subject.outputs.sarif != ''
+        run: exit 1
+
+  invalid-audit-annotation:
+    needs:
+      - invalid-audit
+    permissions:
+      actions: read
+      checks: read
+    runs-on: ubuntu-slim
+    steps:
+      - name: Assert conversion error annotation contains the CLI diagnostic
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          check_run_url="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs" \
+            --jq '.jobs[] | select(.name == "invalid-audit") | .check_run_url')"
+          test -n "$check_run_url"
+          annotations="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/check-runs/${check_run_url##*/}/annotations" \
+            --jq '.[] | select(.annotation_level == "failure") | .message')"
+          if ! grep -F 'Unable to convert Composer Audit to SARIF:' <<< "$annotations" \
+            | grep -F 'parse audit JSON' \
+            | grep -F "invalid character 'i' at start of value"; then
+            echo 'Expected ComSARIF invalid-JSON error annotation was not found'
+            exit 1
+          fi
+
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
     needs:
       - default
       - customization
+      - invalid-audit
+      - invalid-audit-annotation
     runs-on: ubuntu-slim
     steps:
       - name: Assert no required jobs were cancelled or failed
