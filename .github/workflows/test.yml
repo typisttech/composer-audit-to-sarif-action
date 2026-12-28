@@ -50,8 +50,8 @@ jobs:
       - name: Create fake root directory
         run: mkdir -p foo/bar
 
-      - name: Create fake audit.json
-        run: echo '{"advisories":[],"abandoned":[]}' > foo/bar/audit-baz.json
+      - name: Create audit.json with an abandoned package
+        run: echo '{"advisories":[],"abandoned":{"psr/log":"example/replacement"}}' > foo/bar/audit-baz.json
 
       - name: Create fake composer.lock
         run: echo '{"packages":[{"name":"psr/log"}],"packages-dev":[]}' > foo/bar/composer-baz.lock
@@ -63,9 +63,19 @@ jobs:
           lock: foo/bar/composer-baz.lock
           root: foo
 
-      - name: Assert output contains SARIF
-        if: steps.subject.outputs.sarif == ''
-        run: exit 1
+      - name: Assert SARIF contains the expected result and relative path
+        env:
+          SARIF: ${{ steps.subject.outputs.sarif }}
+        run: |
+          test -s "$SARIF"
+          jq -e '
+            .version == "2.1.0" and
+            ([.runs[].results[]] | length == 1) and
+            ([.runs[].results[]][0] |
+              .ruleId == "abandoned" and
+              (.message.text | contains("psr/log")) and
+              .locations[0].physicalLocation.artifactLocation.uri == "bar/composer-baz.lock")
+          ' "$SARIF"
 
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
