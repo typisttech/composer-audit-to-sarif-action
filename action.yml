@@ -21,7 +21,7 @@ inputs:
 
   version:
     description: |
-      Version of ComSARIF to use. Leave blank for latest. For example: v1.0.2
+      Version of ComSARIF to use. Leave blank for latest. For example: v0.4.0
     default: ''
 
   verify-attestation:
