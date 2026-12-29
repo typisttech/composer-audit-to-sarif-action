@@ -67,11 +67,34 @@ jobs:
         if: steps.subject.outputs.sarif == ''
         run: exit 1
 
+  invalid-github-token:
+    permissions:
+      contents: read
+    runs-on: ubuntu-slim
+    steps:
+      - name: Create fake audit.json
+        run: echo '{"advisories":[],"abandoned":[]}' > audit.json
+
+      - name: Create fake composer.lock
+        run: echo '{"packages":[{"name":"psr/log"}],"packages-dev":[]}' > composer.lock
+
+      - id: subject
+        uses: $/
+        continue-on-error: true
+        with:
+          github-token: invalid-token
+          verify-attestation: 'false'
+
+      - name: Assert custom token was required for download
+        if: steps.subject.outcome != 'failure' || steps.subject.outputs.sarif != ''
+        run: exit 1
+
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
     needs:
       - default
       - customization
+      - invalid-github-token
     runs-on: ubuntu-slim
     steps:
       - name: Assert no required jobs were cancelled or failed
