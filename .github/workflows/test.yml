@@ -70,11 +70,12 @@ jobs:
           test -s "$SARIF"
           jq -e '
             .version == "2.1.0" and
-            ([.runs[].results[]] | length == 1) and
-            ([.runs[].results[]][0] |
-              .ruleId == "abandoned" and
-              (.message.text | contains("psr/log")) and
-              .locations[0].physicalLocation.artifactLocation.uri == "bar/composer-baz.lock")
+            ([.runs[].results[]] |
+              length == 1 and
+              (.[0] |
+                .ruleId == "abandoned" and
+                (.message.text | contains("psr/log")) and
+                .locations[0].physicalLocation.artifactLocation.uri == "bar/composer-baz.lock"))
           ' "$SARIF"
 
   wait-for-all-test:
