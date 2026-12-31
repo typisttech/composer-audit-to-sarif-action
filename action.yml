@@ -40,24 +40,19 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Determine Download Pattern (Linux arm64)
-      if: runner.os == 'Linux' && runner.arch == 'ARM64'
-      run: echo "PATTERN=comsarif_Linux_arm64.tar.gz" >> "$GITHUB_ENV"
-      shell: bash
-
-    - name: Determine Download Pattern (Linux amd64)
-      if: runner.os == 'Linux' && runner.arch == 'x64'
-      run: echo "PATTERN=comsarif_Linux_x86_64.tar.gz" >> "$GITHUB_ENV"
-      shell: bash
-
-    - name: Determine Download Pattern (Darwin arm64)
-      if: runner.os == 'macOS' && runner.arch == 'ARM64'
-      run: echo "PATTERN=comsarif_Darwin_arm64.tar.gz" >> "$GITHUB_ENV"
-      shell: bash
-
-    - name: Assert Download Pattern Determined
-      if: env.PATTERN == ''
-      run: exit 1
+    - name: Determine Download Pattern
+      id: download-pattern
+      run: |
+        case "${RUNNER_OS}/${RUNNER_ARCH}" in
+          Linux/ARM64) pattern=comsarif_Linux_arm64.tar.gz ;;
+          Linux/X64) pattern=comsarif_Linux_x86_64.tar.gz ;;
+          macOS/ARM64) pattern=comsarif_Darwin_arm64.tar.gz ;;
+          *)
+            printf '::error::Unsupported runner OS and architecture: %s/%s\n' "$RUNNER_OS" "$RUNNER_ARCH"
+            exit 1
+            ;;
+        esac
+        echo "pattern=$pattern" >> "$GITHUB_OUTPUT"
       shell: bash
 
     - name: Create Temporary Directory
@@ -70,6 +65,7 @@ runs:
     - name: Download ComSARIF
       run: gh release download --repo typisttech/comsarif "${VERSION}" --pattern "${PATTERN}" --output comsarif.tar.gz
       env:
+        PATTERN: ${{ steps.download-pattern.outputs.pattern }}
         VERSION: ${{ inputs.version }}
         GH_TOKEN: ${{ inputs.github-token }}
       shell: bash
