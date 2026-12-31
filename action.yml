@@ -80,6 +80,7 @@ runs:
       working-directory: ${{ steps.temp.outputs.directory }}
 
     - name: Install ComSARIF
+      id: install
       run: |
         mkdir comsarif && \
         tar -xvf comsarif.tar.gz --directory comsarif && \
@@ -116,7 +117,7 @@ runs:
       shell: bash
 
     - name: Print Info
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       run: |
         echo "==> Setup ComSARIF"
         echo -e "\033[32;m✓\033[0m \033[34;mcomsarif\033[0m https://github.com/typisttech/comsarif"
