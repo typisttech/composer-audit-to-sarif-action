@@ -16,6 +16,27 @@ concurrency:
 permissions: {}
 
 jobs:
+  token-wiring:
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the token input without using credentials
+        shell: bash
+        run: |
+          yq -o=json action.yml | jq -e '
+            # Split the expression so Actions leaves it literal.
+            ("$" + "{{ inputs.github-token }}") as $token |
+            INDEX(.runs.steps[]; .name) as $steps |
+            .inputs["github-token"].default == ("$" + "{{ github.token }}") and
+            $steps["Download ComSARIF"].env.GH_TOKEN == $token and
+            $steps["Verify Attestation"].env.GH_TOKEN == $token
+          '
+
   default:
     permissions:
       contents: read
@@ -128,6 +149,7 @@ jobs:
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
     needs:
+      - token-wiring
       - default
       - customization
       - invalid-audit
