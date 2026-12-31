@@ -1,0 +1,78 @@
+name: Test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  default:
+    permissions:
+      contents: read
+    strategy: &strategy
+      matrix:
+        runs-on:
+          - ubuntu-slim
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+          - xcode-27
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - name: Create fake audit.json
+        run: echo '{"advisories":[],"abandoned":[]}' > audit.json
+
+      - name: Create fake composer.lock
+        run: echo '{"packages":[{"name":"psr/log"}],"packages-dev":[]}' > composer.lock
+
+      - id: subject
+        uses: $/
+
+      - name: Assert output contains SARIF
+        if: steps.subject.outputs.sarif == ''
+        run: exit 1
+
+  customization:
+    permissions:
+      contents: read
+    strategy: *strategy
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - name: Create fake root directory
+        run: mkdir -p foo/bar
+
+      - name: Create fake audit.json
+        run: echo '{"advisories":[],"abandoned":[]}' > foo/bar/audit-baz.json
+
+      - name: Create fake composer.lock
+        run: echo '{"packages":[{"name":"psr/log"}],"packages-dev":[]}' > foo/bar/composer-baz.lock
+
+      - id: subject
+        uses: $/
+        with:
+          audit: foo/bar/audit-baz.json
+          lock: foo/bar/composer-baz.lock
+          root: foo
+
+      - name: Assert output contains SARIF
+        if: steps.subject.outputs.sarif == ''
+        run: exit 1
+
+  wait-for-all-test:
+    if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
+    needs:
+      - default
+      - customization
+    runs-on: ubuntu-slim
+    steps:
+      - name: Assert no required jobs were cancelled or failed
+        run: exit 1
