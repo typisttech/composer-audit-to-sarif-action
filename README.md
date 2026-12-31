@@ -64,7 +64,7 @@
 See [action.yml](action.yml) and the underlying script [`ComSARIF`](https://github.com/typisttech/comsarif/#options).
 
 ```yaml
-  - uses: typisttech/composer-audit-to-sarif-action@ea2d9b661995ad0aea09e80d61d1dc610a83c0d1 # v0.1.5
+  - uses: typisttech/composer-audit-to-sarif-action@0f7dd5d59021fb1b83d530c5e3f6705d88c75adb # v0.2.1
     with:
       # Path to audit JSON file
       #
@@ -161,7 +161,7 @@ jobs:
         # env:
         #  COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }} # if applicable
 
-      - uses: typisttech/composer-audit-to-sarif-action@ea2d9b661995ad0aea09e80d61d1dc610a83c0d1 # v0.1.5
+      - uses: typisttech/composer-audit-to-sarif-action@0f7dd5d59021fb1b83d530c5e3f6705d88c75adb # v0.2.1
         id: comsarif
         with:
           audit: audit.json
