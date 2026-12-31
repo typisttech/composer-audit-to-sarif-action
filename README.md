@@ -81,12 +81,12 @@ See [action.yml](action.yml) and the underlying script [`ComSARIF`](https://gith
       # Default: ${{ github.workspace }}
       root: some/path
 
-      # Version of [ComSARIF] to use. Leave blank for latest. For example: v1.0.2
+      # Version of [ComSARIF] to use. Leave blank for latest. For example: v0.4.0
       #
       # [ComSARIF]: https://github.com/typisttech/comsarif
       #
       # Default: ''
-      version: v1.0.2
+      version: v0.4.0
 
       # Whether to verify ComSARIF tarball attestation.
       #
