@@ -71,7 +71,7 @@ runs:
       run: gh release download --repo typisttech/comsarif "${VERSION}" --pattern "${PATTERN}" --output comsarif.tar.gz
       env:
         VERSION: ${{ inputs.version }}
-        GH_TOKEN: ${{ github.token }}
+        GH_TOKEN: ${{ inputs.github-token }}
       shell: bash
       working-directory: ${{ steps.temp.outputs.directory }}
 
